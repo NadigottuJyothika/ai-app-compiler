@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI App Generator</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .container {
+      width: 750px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    button:hover {
+      background: #2563eb;
+    }
+
+    .loader {
+      display: none;
+      text-align: center;
+      margin-top: 10px;
+      color: #60a5fa;
+    }
+
+    .spinner {
+      border: 3px solid #334155;
+      border-top: 3px solid #60a5fa;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 1s linear infinite;
+      display: inline-block;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg);}
+      100% { transform: rotate(360deg);}
+    }
+
+    .tag {
+      display: inline-block;
+      background: #0ea5e9;
+      padding: 5px 10px;
+      margin: 4px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .section {
+      margin-top: 10px;
+      padding: 10px;
+      background: #334155;
+      border-radius: 10px;
+    }
+
+    .error {
+      color: #f87171;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>AI App Generator</h1>
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <input id="prompt" placeholder="Enter app idea..." />
+    <button onclick="generate()">Generate App</button>
+
+    <div class="loader" id="loader">
+      <div class="spinner"></div>
+      Generating...
+    </div>
+
+    <div class="error" id="error"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result"></div>
+
+</div>
+
+<script>
+async function generate() {
+  const prompt = document.getElementById("prompt").value;
+  const loader = document.getElementById("loader");
+  const resultDiv = document.getElementById("result");
+  const errorDiv = document.getElementById("error");
+
+  resultDiv.innerHTML = "";
+  errorDiv.innerHTML = "";
+
+  if (!prompt) {
+    errorDiv.innerHTML = "Please enter an app idea";
+    return;
+  }
+
+  loader.style.display = "block";
+
+  try {
+    const res = await fetch("http://127.0.0.1:8000/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    });
+
+    if (!res.ok) {
+      throw new Error("API Error");
+    }
+
+    const data = await res.json();
+
+    resultDiv.innerHTML = `
+      <div class="card">
+
+        <h2>🚀 Generated App</h2>
+
+        <div class="section">
+          <b>App Type:</b> ${data.intent.app_type}
+        </div>
+
+        <div class="section">
+          <b>Features:</b><br/>
+          ${data.intent.features.map(f => `
+            <span class="tag">${f}</span>
+          `).join("")}
+        </div>
+
+        <div class="section">
+          <b>Architecture</b>
+          <p>Frontend: ${data.architecture.architecture.frontend}</p>
+          <p>Backend: ${data.architecture.architecture.backend}</p>
+          <p>Database: ${data.architecture.architecture.database}</p>
+          <p>Auth: ${data.architecture.architecture.auth}</p>
+        </div>
+
+      </div>
+    `;
+
+  } catch (err) {
+    errorDiv.innerHTML = "Something went wrong. Please try again.";
+  }
+
+  loader.style.display = "none";
+}
+</script>
+
+</body>
+</html>
